@@ -385,15 +385,21 @@ static int ui_create(int fd, const char *nm, int product)
     if (r < 0) { sys_close(fd); return r; }
     return fd;
 }
-static int ui_open(void)
+/* Um teclado virtual por jogador: o RetroArch 0.9.9 da um jogador para cada aparelho de entrada (pelo id do
+ * aparelho), entao dois controles no mesmo teclado viravam um jogador so. O do jogador 1 mantem o nome antigo;
+ * os outros sao "joyd USB gamepad 2", "3", "4", cada um com o seu .kl (copia do primeiro). */
+static int ui_open(int slot)
 {
+    char nm[] = "joyd USB gamepad 0";
     int fd, k;
     fd = sys_open("/dev/uinput", O_WRONLY, 0);
     if (fd < 0) return fd;
     sys_ioctl(fd, UI_SET_EVBIT, 1 /* EV_KEY */);
     for (k = 1; k < 249; k++) if (k != 16 /* KEY_Q */) sys_ioctl(fd, UI_SET_KEYBIT, k);
     for (k = 0x130; k <= 0x13e; k++) sys_ioctl(fd, UI_SET_KEYBIT, k);   /* BTN_A .. BTN_THUMBR */
-    return ui_create(fd, "joyd USB gamepad", 1);
+    if (slot == 0) nm[16] = 0;
+    else nm[17] = (char)('1' + slot);
+    return ui_create(fd, nm, slot == 0 ? 1 : 2 + slot);   /* 2 e o mouse */
 }
 /* Mouse virtual: o analogico direito vira movimento relativo, lido direto pelo Xash3D (evdev).
  * So tem eixos, sem botao: assim o Android 2.3 o ignora, em vez de trata-lo como trackball. */
@@ -486,7 +492,12 @@ static int last_changed;
 /* Memoria dividida entre o processo principal e os filhos de cada controle:
  * [0] modo jogo (RetroArch, Xash3D): B vira BUTTON_Z e LT vira L2, em vez de "voltar" e "menu" do Android
  * [1] mira ligada: o analogico direito move o mouse virtual (so no Xash3D)
- * [2] [3] posicao do analogico direito, x e y, de -127 a 127 (positivo = direita, baixo) */
+ * [2] [3] posicao do analogico direito, x e y, de -127 a 127 (positivo = direita, baixo)
+ * [4] hora (now_s) em que um jogo do RetroArch foi aberto, enquanto falta apresentar os jogadores; [5] quantas vezes ja
+ * [8..11] 1 = tem controle na vaga do jogador 1..4 */
+#define SH_RA_T 4
+#define SH_RA_N 5
+#define SH_SLOT 8
 static volatile int *shared;
 
 static void set_look(int x, int y)
@@ -667,6 +678,7 @@ static int usb_write(struct dev *d, const u8 *buf, int n)
     return sys_ioctl(d->fd, USBDEVFS_BULK, (long)&b);
 }
 
+static int cur_slot;   /* vaga (jogador) do controle que esta sendo ligado */
 static int attach(struct dev *d, struct joy *j)
 {
     int ifno = d->ifno, len = d->rdlen, r;
@@ -674,7 +686,8 @@ static int attach(struct dev *d, struct joy *j)
     r = sys_ioctl(d->fd, USBDEVFS_CLAIMINTERFACE, (long)&ifno);
     if (r < 0) return r;
     if (d->type == T_XINPUT) {
-        static const u8 led[3] = {0x01, 0x03, 0x02};   /* LED "jogador 1" */
+        u8 led[3] = {0x01, 0x03, 0x02};   /* LED: 0x02..0x05 = pisca e acende o do jogador 1..4 */
+        led[2] = (u8)(0x02 + (cur_slot & 3));
         memset(j, 0, sizeof *j); j->nbtn = NXBTN; j->is_joy = 1;
         if (d->ep_out) usb_write(d, led, 3);
         rdesc_len = 0;
@@ -731,9 +744,16 @@ static void reject(int bus, int addr)
     if (nrej >= 64) nrej = 0;
     rej[nrej++] = bus << 8 | addr;
 }
-/* controles em uso: cada um e atendido por um processo filho */
+/* controles em uso: cada um e atendido por um processo filho e ocupa a vaga de um jogador (a primeira livre) */
 #define MAXCTL 4
 static int act_key[MAXCTL], act_pid[MAXCTL];
+static int ui_fds[MAXCTL] = {-1, -1, -1, -1};
+static int free_slot(void)
+{
+    int i;
+    for (i = 0; i < MAXCTL; i++) if (act_pid[i] <= 0) return i;
+    return -1;
+}
 static int active(int bus, int addr)
 {
     int i, key = bus << 8 | addr;
@@ -746,16 +766,45 @@ static int n_active(void)
     for (i = 0; i < MAXCTL; i++) if (act_pid[i] > 0) n++;
     return n;
 }
-static void add_active(int bus, int addr, int pid)
+static void add_active(int slot, int bus, int addr, int pid)
 {
-    int i;
-    for (i = 0; i < MAXCTL; i++) if (act_pid[i] <= 0) { act_pid[i] = pid; act_key[i] = bus << 8 | addr; return; }
+    act_pid[slot] = pid; act_key[slot] = bus << 8 | addr;
+    if (shared) shared[SH_SLOT + slot] = 1;
 }
 static void reap(void)
 {
     int st, i; long pid;
     while ((pid = sc4(NR_wait4, -1, (long)&st, 1 /*WNOHANG*/, 0)) > 0)
-        for (i = 0; i < MAXCTL; i++) if (act_pid[i] == pid) act_pid[i] = 0;
+        for (i = 0; i < MAXCTL; i++)
+            if (act_pid[i] == pid) { act_pid[i] = 0; if (shared) shared[SH_SLOT + i] = 0; }
+}
+
+/* O RetroArch numera os jogadores na ordem em que cada aparelho manda a primeira tecla. Logo depois de abrir o
+ * jogo, cada teclado manda um BTN_C (BUTTON_C, sem funcao no RetroArch e no fliperama), do jogador 1 ao 4. */
+#define BTN_C 306
+static void present_players(void)
+{
+    int i;
+    for (i = 0; i < MAXCTL; i++) {
+        if (!shared[SH_SLOT + i] || ui_fds[i] < 0) continue;
+        emit_to(ui_fds[i], 1, BTN_C, 1); emit_to(ui_fds[i], 0, 0, 0);
+        emit_to(ui_fds[i], 1, BTN_C, 0); emit_to(ui_fds[i], 0, 0, 0);
+        sleep_ms(60);
+    }
+}
+/* chamado pelo laco principal: apresenta 3, 5 e 8 s depois do comando (1 s para fechar o jogo anterior, e o RetroArch
+ * demora para pegar a tela). Mandar de novo nao faz mal: o aparelho ja tem numero. */
+static void check_present(void)
+{
+    static const int when[3] = {3, 5, 8};
+    long t0;
+    int n;
+    if (!shared || !shared[SH_RA_T]) return;
+    t0 = shared[SH_RA_T]; n = shared[SH_RA_N];
+    if (n >= 3) { shared[SH_RA_T] = 0; return; }
+    if (now_s() - t0 < when[n]) return;
+    present_players();
+    shared[SH_RA_N] = n + 1;
 }
 
 static int want_type = -1;   /* -1 = qualquer; T_HID / T_XINPUT = so esse tipo */
@@ -967,7 +1016,7 @@ static void check_cmd(void)
         rom = a + nc + 1;
         for (i = 0; rom[i]; i++)
             if (rom[i] == '"' || rom[i] == '\\' || rom[i] == '$' || rom[i] == '`') { put("caminho recusado\n"); return; }
-        if (shared) shared[0] = 1;
+        if (shared) { shared[0] = 1; shared[SH_RA_N] = 0; shared[SH_RA_T] = (int)now_s(); }
         /* Sempre abre do zero, mesmo que seja o jogo que ficou em segundo plano: este RetroArch (0.9.9.6) volta do
            segundo plano sem receber nenhum botao (testado em 10/11/2026). O save do jogo vai para o cartao a cada 10 s
            (autosave_interval), entao so se perde o ponto exato. Sem matar o processo e sem CLEAR_TOP o Android so
@@ -1011,10 +1060,13 @@ static void check_usb(void)
 static int do_run(void)
 {
     struct dev d; static struct joy j;
-    int r, pid, tick = 0;
+    int r, pid, tick = 0, slot, i;
     long m;
-    ui_fd = ui_open();
-    if (ui_fd < 0) { put("erro abrindo /dev/uinput: "); putdec(ui_fd); put("\n"); return 1; }
+    for (i = 0; i < MAXCTL; i++) {
+        ui_fds[i] = ui_open(i);
+        if (ui_fds[i] < 0) { put("erro abrindo /dev/uinput (jogador "); putdec(i + 1); put("): "); putdec(ui_fds[i]); put("\n"); }
+    }
+    if (ui_fds[0] < 0) return 1;
     m = sc6(NR_mmap2, 0, 4096, 3 /*READ|WRITE*/, 0x21 /*SHARED|ANON*/, -1, 0);
     if (m < 0 && m > -4096) put("sem memoria dividida\n");
     else shared = (volatile int *)m;
@@ -1025,9 +1077,12 @@ static int do_run(void)
     for (;;) {
         reap();
         check_cmd();
+        check_present();
         if ((tick & 3) == 0) check_usb();
         /* comandos a cada 300 ms; procura controle novo a cada ~1,2 s */
         if (n_active() >= MAXCTL || (++tick & 3) != 0 || !find(&d)) { sleep_ms(300); continue; }
+        slot = free_slot();
+        cur_slot = slot;
         r = attach(&d, &j);
         if (r < 0) {
             put("ignorando "); put_dev(&d);
@@ -1035,10 +1090,15 @@ static int do_run(void)
             continue;
         }
         pid = (int)sc(NR_fork, 0, 0, 0);
-        if (pid == 0) { serve(&d, &j); sys_exit(0); }
+        if (pid == 0) {
+            ui_fd = ui_fds[slot] >= 0 ? ui_fds[slot] : ui_fds[0];
+            put("jogador "); putdec(slot + 1); put(": ");
+            serve(&d, &j);
+            sys_exit(0);
+        }
         if (pid < 0) { put("fork falhou\n"); detach(&d, 0); sleep_ms(1000); continue; }
         sys_close(d.fd);              /* o filho segue com a interface reservada */
-        add_active(d.bus, d.addr, pid);
+        add_active(slot, d.bus, d.addr, pid);
     }
 }
 

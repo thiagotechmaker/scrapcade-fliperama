@@ -18,8 +18,11 @@ chmod 755 /system/xbin/joyd
 ls -l /system/xbin/joyd
 
 echo "== layout de teclas do controle virtual"
-cat /data/local/tmp/joyd_USB_gamepad.kl > /system/usr/keylayout/joyd_USB_gamepad.kl
-chmod 644 /system/usr/keylayout/joyd_USB_gamepad.kl
+# um teclado virtual por jogador ("joyd USB gamepad", "... 2", "... 3", "... 4"), todos com o mesmo layout
+for n in "" _2 _3 _4; do
+  cat /data/local/tmp/joyd_USB_gamepad.kl > /system/usr/keylayout/joyd_USB_gamepad$n.kl
+  chmod 644 /system/usr/keylayout/joyd_USB_gamepad$n.kl
+done
 ls -l /system/usr/keylayout/
 
 echo "== abertura do Half-Life (comando xash do joyd)"
