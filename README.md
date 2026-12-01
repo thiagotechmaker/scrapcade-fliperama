@@ -13,7 +13,7 @@
 
 <p align="center"><img src="fotos/aparelho_frente.jpg" width="640" alt="O iChroma II ligado no ScrapCade, com o carrossel de jogos na tela"></p>
 
-<p align="center"><a href="https://github.com/thiagotechmaker/scrapcade-fliperama/releases/latest"><b>Baixar o app (APK)</b></a> · <a href="https://thiagotechmaker.github.io/scrapcade/#ichroma">Site</a> · <a href="https://github.com/thiagotechmaker/scrapcade-fliperama/discussions">Conversas</a></p>
+<p align="center"><a href="https://github.com/thiagotechmaker/scrapcade-fliperama/releases/latest"><b>Baixar o app (APK)</b></a> · <a href="https://thiagotechmaker.github.io/scrapcade.os/#ichroma">Site</a> · <a href="https://github.com/thiagotechmaker/scrapcade-fliperama/discussions">Conversas</a></p>
 
 ## Sobre e capturas
 
