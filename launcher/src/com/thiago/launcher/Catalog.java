@@ -131,7 +131,29 @@ final class Catalog {
         // Abre direto e aceita os conjuntos atuais, com a BIOS em roms/neogeo/neogeo.zip
         l.add(new Sys("neogeo", "NEO GEO", "Neo Geo", 0xFF2F7DD1, Art.ICON_PAD, a(), a("neogeo"),
                 new Emu("org.retroarch", "org.retroarch.browser.RetroActivity", null, "fbalpha2012_neogeo")));
+        // Consoles leves de 01/12/2026: nucleos do buildbot ligados a libcx (emuladores/cores). Mesmas pastas do ScrapCade OS.
+        // So aparecem na tela quando a pasta tem jogo. O .bin solto em roms/ continua indo para o Mega Drive (vem antes).
+        ra(l, "pcengine", "PC ENGINE", "PC Engine", 0xFFE0E0E0, Art.ICON_PAD, a(".pce", ".cue"), a("pcengine", "tg16"), "mednafen_pce_fast");
+        ra(l, "sg1000", "SG-1000", "SG-1000", 0xFFB03A3A, Art.ICON_PAD, a(".sg"), a("sg1000"), "gearsystem");
+        ra(l, "atari2600", "2600", "Atari 2600", 0xFF8A5A2B, Art.ICON_PAD, a(".a26", ".bin"), a("atari2600"), "stella2014");
+        ra(l, "atari7800", "7800", "Atari 7800", 0xFF3A3F55, Art.ICON_PAD, a(".a78", ".bin"), a("atari7800"), "prosystem");
+        ra(l, "lynx", "LYNX", "Atari Lynx", 0xFFD4A03A, Art.ICON_WIDE, a(".lnx"), a("lynx"), "handy");
+        ra(l, "ngp", "NGP", "Neo Geo Pocket", 0xFF2F7DD1, Art.ICON_TALL, a(".ngp", ".ngc"), a("ngp", "ngpc"), "mednafen_ngp");
+        ra(l, "wswan", "WSWAN", "WonderSwan", 0xFF6A6A9A, Art.ICON_WIDE, a(".ws", ".wsc"), a("wswan", "wswanc"), "mednafen_wswan");
+        ra(l, "colecovision", "COLECO", "ColecoVision", 0xFF3A3A3A, Art.ICON_PAD, a(".col"), a("colecovision"), "gearcoleco");
+        ra(l, "intellivision", "INTV", "Intellivision", 0xFFB8963A, Art.ICON_PAD, a(".int", ".bin"), a("intellivision"), "freeintv");
+        ra(l, "odyssey2", "ODYSSEY 2", "Odyssey 2", 0xFF2F6E3A, Art.ICON_PAD, a(".bin"), a("odyssey2", "o2em"), "o2em");
+        ra(l, "vectrex", "VECTREX", "Vectrex", 0xFF202020, Art.ICON_PAD, a(".vec", ".bin"), a("vectrex"), "vecx");
+        // Jogos de PC com motor proprio: a "ROM" e o arquivo de dados principal (quake/id1/pak0.pak, cavestory/Doukutsu.exe)
+        ra(l, "quake", "QUAKE", "Quake", 0xFF6B4A2B, Art.ICON_PC, a("pak0.pak"), a("quake"), "tyrquake");
+        ra(l, "cavestory", "CAVE STORY", "Cave Story", 0xFFB04A3A, Art.ICON_PC, a("doukutsu.exe"), a("cavestory"), "nxengine");
         return l;
+    }
+
+    private static void ra(List<Sys> l, String id, String logo, String name, int color, int icon, String[] exts, String[] dirs,
+                           String core) {
+        l.add(new Sys(id, logo, name, color, icon, exts, dirs,
+                new Emu("org.retroarch", "org.retroarch.browser.RetroActivity", null, core)));
     }
 
     /** Capa do jogo: images/<rom>.png (ou -image/-thumb, .jpg), igual as pastas do Batocera. */
@@ -356,6 +378,8 @@ final class Catalog {
         if (dot > 0) n = n.substring(0, dot);
         if (n.equalsIgnoreCase("freedoom1")) return "Freedoom: Phase 1";
         if (n.equalsIgnoreCase("freedoom2")) return "Freedoom: Phase 2";
+        if (n.equalsIgnoreCase("pak0")) return "Quake";
+        if (n.equalsIgnoreCase("doukutsu")) return "Cave Story";
         File parent = f.getParentFile();
         if (parent != null && "neogeo".equals(parent.getName())) {
             String real = neoName(n);
@@ -434,18 +458,22 @@ final class Catalog {
                     + "savestate_auto_load = \"true\"\n"
                     + "savefile_directory = \"" + saves.getAbsolutePath() + "\"\n"
                     + "savestate_directory = \"" + saves.getAbsolutePath() + "\"\n"
-                    + "system_directory = \"" + bios.getAbsolutePath() + "\"\n"
-                    // No PrBoom o botao X do RetroPad confirma no menu e atira: fica no A do controle (e o que vinha no A vai para o Y)
-                    + ("prboom".equals(e.core)
-                            ? "input_player1_x_btn = \"23\"\ninput_player1_b_btn = \"100\"\n"
-                            : "input_player1_b_btn = \"23\"\ninput_player1_x_btn = \"100\"\n")
-                    + "input_player1_a_btn = \"101\"\n"
-                    + "input_player1_y_btn = \"99\"\n"
-                    + "input_player1_l_btn = \"102\"\ninput_player1_r_btn = \"103\"\n"
-                    + "input_player1_l2_btn = \"104\"\ninput_player1_r2_btn = \"105\"\n"
-                    + "input_player1_select_btn = \"109\"\ninput_player1_start_btn = \"108\"\n"
-                    + "input_player1_up_btn = \"19\"\ninput_player1_down_btn = \"20\"\n"
-                    + "input_player1_left_btn = \"21\"\ninput_player1_right_btn = \"22\"\n");
+                    + "system_directory = \"" + bios.getAbsolutePath() + "\"\n");
+            // Cada controle e um aparelho separado (o joyd cria um teclado virtual por controle) e o RetroArch 0.9.9
+            // da a cada aparelho o seu jogador: os botoes sao os mesmos para os 4.
+            for (int p = 1; p <= 4; p++) {
+                String n = "input_player" + p + "_";
+                // No PrBoom o botao X do RetroPad confirma no menu e atira: fica no A do controle (e o que vinha no A vai para o Y)
+                w.write(("prboom".equals(e.core)
+                            ? n + "x_btn = \"23\"\n" + n + "b_btn = \"100\"\n"
+                            : n + "b_btn = \"23\"\n" + n + "x_btn = \"100\"\n")
+                        + n + "a_btn = \"101\"\n" + n + "y_btn = \"99\"\n"
+                        + n + "l_btn = \"102\"\n" + n + "r_btn = \"103\"\n"
+                        + n + "l2_btn = \"104\"\n" + n + "r2_btn = \"105\"\n"
+                        + n + "select_btn = \"109\"\n" + n + "start_btn = \"108\"\n"
+                        + n + "up_btn = \"19\"\n" + n + "down_btn = \"20\"\n"
+                        + n + "left_btn = \"21\"\n" + n + "right_btn = \"22\"\n");
+            }
             w.close();
             gameMode = true;
             launchedPkg = "org.retroarch";

@@ -136,6 +136,16 @@ final class Organizer {
         if (n.endsWith(".md") || n.endsWith(".gen") || n.endsWith(".smd") || n.endsWith(".sms") || n.endsWith(".gg"))
             return "megadrive";
         if (n.endsWith(".wad")) return "doom";
+        if (n.endsWith(".pce")) return "pcengine";
+        if (n.endsWith(".sg")) return "sg1000";
+        if (n.endsWith(".a26")) return "atari2600";
+        if (n.endsWith(".a78")) return "atari7800";
+        if (n.endsWith(".lnx")) return "lynx";
+        if (n.endsWith(".ngp") || n.endsWith(".ngc")) return "ngp";
+        if (n.endsWith(".ws") || n.endsWith(".wsc")) return "wswan";
+        if (n.endsWith(".col")) return "colecovision";
+        if (n.endsWith(".int")) return "intellivision";
+        if (n.endsWith(".vec")) return "vectrex";
         if (n.endsWith(".cue") || n.endsWith(".pbp") || n.endsWith(".img") || n.endsWith(".iso")) return "psx";
         return null;
     }
@@ -145,7 +155,8 @@ final class Organizer {
     /** O vold deste aparelho monta o pen drive aqui sozinho (dev_mount usb em /system/etc/vold.fstab). */
     private static final File USB = new File("/mnt/usb");
     private static final String[] GAME_EXTS = {".zip", ".gba", ".gb", ".gbc", ".nes", ".smc", ".sfc", ".md", ".gen", ".smd",
-            ".sms", ".gg", ".wad", ".cue", ".bin", ".iso", ".pbp", ".img", ".z64", ".n64", ".v64"};
+            ".sms", ".gg", ".wad", ".cue", ".bin", ".iso", ".pbp", ".img", ".z64", ".n64", ".v64",
+            ".pce", ".sg", ".a26", ".a78", ".lnx", ".ngp", ".ngc", ".ws", ".wsc", ".col", ".int", ".vec"};
 
     interface Progress { void at(String msg); }
 

@@ -269,6 +269,18 @@ final class Capas {
     /** Pasta do console no acervo, ou null se o console nao tem arte la (jogos de computador). */
     private static String system(Catalog.Game g) {
         if ("psx".equals(g.sys.id)) return "Sony - PlayStation";
+        String id = g.sys.id, e = Meta.ext(g.rom);
+        if ("pcengine".equals(id)) return "NEC - PC Engine - TurboGrafx 16";
+        if ("sg1000".equals(id)) return "Sega - SG-1000";
+        if ("atari2600".equals(id)) return "Atari - 2600";
+        if ("atari7800".equals(id)) return "Atari - 7800";
+        if ("lynx".equals(id)) return "Atari - Lynx";
+        if ("ngp".equals(id)) return "ngc".equals(e) ? "SNK - Neo Geo Pocket Color" : "SNK - Neo Geo Pocket";
+        if ("wswan".equals(id)) return "wsc".equals(e) ? "Bandai - WonderSwan Color" : "Bandai - WonderSwan";
+        if ("colecovision".equals(id)) return "Coleco - ColecoVision";
+        if ("intellivision".equals(id)) return "Mattel - Intellivision";
+        if ("odyssey2".equals(id)) return "Magnavox - Odyssey2";
+        if ("vectrex".equals(id)) return "GCE - Vectrex";
         String ix = Meta.indexId(g);
         if (ix == null) return null;
         if ("gb".equals(ix)) return "Nintendo - Game Boy";

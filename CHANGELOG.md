@@ -6,6 +6,14 @@ As versões 0.1.0-beta e 0.2.0-beta foram instaladas só no aparelho, sem Releas
 
 ## [Unreleased]
 
+## [0.8.0-beta] - 2026-12-01
+
+### Adicionado
+- 13 consoles e jogos novos pelo RetroArch: PC Engine, SG-1000, Atari 2600, Atari 7800, Atari Lynx, Neo Geo Pocket, WonderSwan, ColecoVision, Intellivision, Odyssey 2, Vectrex, Quake e Cave Story. Mesmas pastas do ScrapCade OS (`pcengine`, `sg1000`, `atari2600`...); cada um só aparece no menu quando a pasta tem jogo. O organizador e o pen drive já mandam esses jogos para a pasta certa, e as capas vêm do mesmo acervo dos outros consoles.
+
+### Corrigido
+- Com dois controles, o segundo mexia o jogador 1. Agora cada controle é um jogador (até 4) nos jogos do RetroArch: o primeiro conectado é o jogador 1, e no controle de Xbox a luz mostra o número. O joypad/install_joyd.sh instala o layout de teclas dos 4 controles.
+
 ## [0.7.0-beta] - 2026-11-24
 
 ### Adicionado

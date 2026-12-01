@@ -3,7 +3,7 @@
 <p align="center"><img src="art_src/scrapcade/logo_tela_800.png" width="560" alt="ScrapCade OS"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-v0.7.0--beta-orange" alt="versão v0.7.0-beta">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-v0.8.0--beta-orange" alt="versão v0.8.0-beta">
   <img src="https://img.shields.io/badge/arquitetura-ARMv7%20(S5PV210)-informational" alt="arquitetura ARMv7">
   <img src="https://img.shields.io/badge/base-Android%202.3.3-lightgrey" alt="base Android 2.3.3">
   <img src="https://img.shields.io/badge/licen%C3%A7a-GPLv3-blue" alt="licença GPLv3">
@@ -45,7 +45,7 @@ Duas partes: o **menu** (um app Android, `com.thiago.launcher`, que vira a tela 
 |---|---|
 | Placa | iChroma II (Boditech): Samsung S5PV210, ARM Cortex-A8 de 1 núcleo a 1 GHz, 512 MB, NAND de 256 MB |
 | Vídeo | ✅ PowerVR SGX540 (OpenGL ES 2, clock de 133 a 222 MHz pelo menu), tela de 800x480 |
-| Controle | ✅ USB Xbox 360 e genéricos, pelo `joyd` (o kernel não tem driver para eles) |
+| Controle | ✅ USB Xbox 360 e genéricos, pelo `joyd` (o kernel não tem driver para eles); até 4 jogadores no RetroArch |
 | Rede | ✅ cabo (eth0) · ❌ Wi-Fi e Bluetooth |
 | Som | 🟡 bips do menu pelo buzzer da placa · ❌ o codec de áudio não responde (a biblioteca original reinicia o aparelho): jogos sem som |
 | Armazenamento | ✅ cartão SD e pen drive na porta USB de cima · ❌ cabo mini USB no PC (aparece como adaptador serial) |
@@ -62,7 +62,11 @@ Duas partes: o **menu** (um app Android, `com.thiago.launcher`, que vira a tela 
 | Game Boy, Game Boy Color | GBCoid | ✅ |
 | Nintendo 64 | Mupen64Plus AE 2.4.4 | 🟡 17 a 39 qps, conforme o jogo; analógico funciona como direcional |
 | Neo Geo e arcade | RetroArch + FB Alpha 2012 | ✅ 60 qps (Final Fight EUA de 1990 não roda) |
+| SG-1000 | RetroArch + Gearsystem | ✅ |
+| PC Engine, Atari 2600 e 7800, Lynx, Neo Geo Pocket, WonderSwan, ColecoVision, Intellivision, Odyssey 2, Vectrex | RetroArch + Mednafen PCE Fast, Stella 2014, ProSystem, Handy, Mednafen NGP e WonderSwan, Gearcoleco, FreeIntv, O2EM, vecx | 🟡 o núcleo carrega no aparelho; falta testar com jogo |
 | Doom (`.wad`) | RetroArch + PrBoom | ✅ 60 qps |
+| Cave Story | RetroArch + NXEngine | ✅ |
+| Quake | RetroArch + TyrQuake | 🟡 o núcleo carrega; falta testar com o `pak0.pak` |
 | Half-Life | Xash3D | ✅ 60 qps |
 | PSP, Saturn, Dreamcast, Nintendo DS | — | ❌ pesados demais para 1 núcleo a 1 GHz |
 
